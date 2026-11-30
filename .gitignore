@@ -30,6 +30,9 @@ backend/**/TestResults/
 backend/**/.vs/
 backend/**/*.user
 backend/**/*.sln.docstates
+backend/**/*.db
+backend/**/*.db-shm
+backend/**/*.db-wal
 
 
 
