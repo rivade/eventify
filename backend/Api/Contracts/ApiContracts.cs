@@ -1,0 +1,29 @@
+namespace Api.Contracts;
+
+/// <summary>Values for creating an event. Date and time are local; a missing or null price means free.</summary>
+public sealed record CreateEventRequest(
+    string? Title, DateOnly? Date, TimeOnly? Time, string? Description, bool IsPrivate = false, decimal? Price = null);
+
+/// <summary>Event fields to update. Null or omitted fields are left unchanged.</summary>
+public sealed record UpdateEventRequest(
+    string? Title = null, DateOnly? Date = null, TimeOnly? Time = null,
+    string? Description = null, bool? IsPrivate = null, decimal? Price = null);
+
+/// <summary>An event returned by the API.</summary>
+public sealed record EventResponse(
+    int Id, string Title, DateOnly Date, TimeOnly Time, string Description, bool IsPrivate, decimal Price);
+
+/// <summary>Values for creating a person.</summary>
+public sealed record CreatePersonRequest(string? Name, string? Email);
+
+/// <summary>A person returned by the API.</summary>
+public sealed record PersonResponse(int Id, string Name, string Email);
+
+/// <summary>Values for creating an event's todo.</summary>
+public sealed record CreateTodoRequest(string? Title, string? Description, bool IsDone);
+
+/// <summary>Todo fields to update. Null or omitted fields are left unchanged.</summary>
+public sealed record UpdateTodoRequest(string? Title = null, string? Description = null, bool? IsDone = null);
+
+/// <summary>A todo returned by the API.</summary>
+public sealed record TodoResponse(int Id, int EventId, string Title, string Description, bool IsDone);

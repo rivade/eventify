@@ -1,0 +1,109 @@
+@baseUrl = http://localhost:5085
+@eventId = 1
+@personId = 1
+@todoId = 1
+
+### List public events
+GET {{baseUrl}}/api/events
+
+### Get an event (including private events)
+GET {{baseUrl}}/api/events/{{eventId}}
+
+### Create an event
+POST {{baseUrl}}/api/events
+Content-Type: application/json
+
+{
+  "title": "Community meetup",
+  "date": "2026-12-10",
+  "time": "14:00",
+  "description": "A meetup for the community",
+  "isPrivate": false,
+  "price": 180
+}
+
+### Update an event (omitted or null fields are unchanged)
+PATCH {{baseUrl}}/api/events/{{eventId}}
+Content-Type: application/json
+
+{ "time": "15:30", "price": 0, "isPrivate": true }
+
+### Create a free event (price omitted)
+POST {{baseUrl}}/api/events
+Content-Type: application/json
+
+{
+  "title": "Free meetup",
+  "date": "2026-12-10",
+  "time": "14:00",
+  "description": "A free meetup"
+}
+
+### Reject invalid time (400 Bad Request)
+PATCH {{baseUrl}}/api/events/{{eventId}}
+Content-Type: application/json
+
+{ "time": "25:00" }
+
+### Reject negative price (400 Bad Request)
+PATCH {{baseUrl}}/api/events/{{eventId}}
+Content-Type: application/json
+
+{ "price": -1 }
+
+### List people
+GET {{baseUrl}}/api/people
+
+### Create a person
+POST {{baseUrl}}/api/people
+Content-Type: application/json
+
+{ "name": "Alex Example", "email": "alex@example.com" }
+
+### Get a person
+GET {{baseUrl}}/api/people/{{personId}}
+
+### Add a member (repeating the request is safe)
+PUT {{baseUrl}}/api/events/{{eventId}}/members/{{personId}}
+
+### List members
+GET {{baseUrl}}/api/events/{{eventId}}/members
+
+### Remove a member without deleting the person
+DELETE {{baseUrl}}/api/events/{{eventId}}/members/{{personId}}
+
+### Add an interested person
+PUT {{baseUrl}}/api/events/{{eventId}}/interested/{{personId}}
+
+### List interested people
+GET {{baseUrl}}/api/events/{{eventId}}/interested
+
+### Remove an interested person without deleting the person
+DELETE {{baseUrl}}/api/events/{{eventId}}/interested/{{personId}}
+
+### Create a todo
+POST {{baseUrl}}/api/events/{{eventId}}/todos
+Content-Type: application/json
+
+{ "title": "Book venue", "description": "Confirm the venue", "isDone": false }
+
+### List todos for an event
+GET {{baseUrl}}/api/events/{{eventId}}/todos
+
+### Get a todo
+GET {{baseUrl}}/api/todos/{{todoId}}
+
+### Update a todo
+PATCH {{baseUrl}}/api/todos/{{todoId}}
+Content-Type: application/json
+
+{ "isDone": true }
+
+### Delete a todo
+DELETE {{baseUrl}}/api/todos/{{todoId}}
+
+### Delete an event and its todos and attendee links
+DELETE {{baseUrl}}/api/events/{{eventId}}
+
+### Missing event
+GET {{baseUrl}}/api/events/999999

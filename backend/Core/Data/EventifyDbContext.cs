@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Core.Models;
 
-namespace Core;
+namespace Core.Data;
 
 public class EventifyDbContext(DbContextOptions<EventifyDbContext> options) : DbContext(options)
 {
@@ -14,10 +15,10 @@ public class EventifyDbContext(DbContextOptions<EventifyDbContext> options) : Db
     {
         base.OnModelCreating(modelBuilder);
 
-        modelBuilder.Entity<Event>()
-            .HasOne<Todo>()
+        modelBuilder.Entity<Todo>()
+            .HasOne<Event>()
             .WithMany()
-            .HasForeignKey(eventItem => eventItem.TodoID);
+            .HasForeignKey(todo => todo.EventID);
 
         modelBuilder.Entity<InterestedPerson>(entity =>
         {
