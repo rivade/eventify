@@ -22,7 +22,6 @@ export default function Header() {
       <Link to="/" className="font-display text-4xl font-extrabold text-ink">
         eventify
       </Link>
-      <p>{user?.name}</p>
       <nav className="flex items-center gap-6">
         {isAuthenticated ? (
           <>
