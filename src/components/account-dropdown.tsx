@@ -56,6 +56,13 @@ export default function AccountDropdown() {
           >
             Konto
           </Link>
+          <Link
+            to="/events"
+            className="block rounded px-4 py-2 text-sm font-bold text-ink hover:bg-cream focus-visible:bg-cream"
+            onClick={() => setIsOpen(false)}
+          >
+            Mina event
+          </Link>
           <button
             type="button"
             className="block w-full rounded bg-red-300 px-4 py-2 text-left text-sm font-bold text-red-950 hover:bg-red-400 focus-visible:bg-red-400"
