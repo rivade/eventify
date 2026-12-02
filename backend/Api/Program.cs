@@ -19,6 +19,8 @@ builder.Services.AddScoped<ITodoRepository, SqliteTodoRepository>();
 builder.Services.AddScoped<ITodoService, TodoService>();
 builder.Services.AddScoped<IAttendeeRepository, SqliteAttendeeRepository>();
 builder.Services.AddScoped<IAttendeeService, AttendeeService>();
+builder.Services.AddScoped<IOrganizerRepository, SqliteOrganizerRepository>();
+builder.Services.AddScoped<IOrganizerService, OrganizerService>();
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
@@ -56,5 +58,6 @@ app.MapEventEndpoints();
 app.MapPersonEndpoints();
 app.MapTodoEndpoints();
 app.MapAttendeeEndpoints();
+app.MapOrganizerEndpoints();
 
 app.Run();

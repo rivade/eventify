@@ -10,6 +10,7 @@ public class EventifyDbContext(DbContextOptions<EventifyDbContext> options) : Db
     public DbSet<Todo> Todos => Set<Todo>();
     public DbSet<InterestedPerson> InterestedPeople => Set<InterestedPerson>();
     public DbSet<MemberPerson> MemberPeople => Set<MemberPerson>();
+    public DbSet<Organizer> Organizers => Set<Organizer>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -19,6 +20,12 @@ public class EventifyDbContext(DbContextOptions<EventifyDbContext> options) : Db
             .HasOne<Event>()
             .WithMany()
             .HasForeignKey(todo => todo.EventID);
+
+        modelBuilder.Entity<Organizer>(entity =>
+        {
+            entity.HasKey(organizer => new { organizer.UserId, organizer.EventId });
+            entity.HasOne<Event>().WithMany().HasForeignKey(organizer => organizer.EventId);
+        });
 
         modelBuilder.Entity<InterestedPerson>(entity =>
         {

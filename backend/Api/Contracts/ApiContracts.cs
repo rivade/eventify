@@ -27,3 +27,9 @@ public sealed record UpdateTodoRequest(string? Title = null, string? Description
 
 /// <summary>A todo returned by the API.</summary>
 public sealed record TodoResponse(int Id, int EventId, string Title, string Description, bool IsDone);
+
+/// <summary>Values for linking an Auth0 user ID to an event as an organizer.</summary>
+public sealed record CreateOrganizerRequest(string? UserId, int EventId);
+
+/// <summary>An organizer's user ID and event ID.</summary>
+public sealed record OrganizerResponse(string UserId, int EventId);

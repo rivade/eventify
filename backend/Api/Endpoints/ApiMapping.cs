@@ -16,6 +16,9 @@ internal static class ApiMapping
     public static TodoResponse ToResponse(this Todo item) =>
         new(item.Id, item.EventID, item.Title, item.Description, item.IsDone);
 
+    public static OrganizerResponse ToResponse(this Organizer item) =>
+        new(item.UserId, item.EventId);
+
     public static bool IsForeignKeyViolation(this DbUpdateException exception) =>
         exception.InnerException is SqliteException { SqliteExtendedErrorCode: 787 };
 

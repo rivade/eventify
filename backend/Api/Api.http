@@ -2,6 +2,7 @@
 @eventId = 1
 @personId = 1
 @todoId = 1
+@userId = auth0%7Cexample-user
 
 ### List public events
 GET {{baseUrl}}/api/events
@@ -62,6 +63,21 @@ Content-Type: application/json
 
 ### Get a person
 GET {{baseUrl}}/api/people/{{personId}}
+
+### Add an organizer (the Location header identifies the link for DELETE)
+POST {{baseUrl}}/api/organizers
+Content-Type: application/json
+
+{ "userId": "auth0|example-user", "eventId": {{eventId}} }
+
+### List event IDs for a user
+GET {{baseUrl}}/api/organizers?userId={{userId}}
+
+### List organizer user IDs for an event
+GET {{baseUrl}}/api/events/{{eventId}}/organizers
+
+### Remove an organizer link
+DELETE {{baseUrl}}/api/organizers/{{eventId}}?userId={{userId}}
 
 ### Add a member (repeating the request is safe)
 PUT {{baseUrl}}/api/events/{{eventId}}/members/{{personId}}

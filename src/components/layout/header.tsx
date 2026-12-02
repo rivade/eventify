@@ -8,6 +8,7 @@ export default function Header() {
     isAuthenticated,
     error,
     loginWithRedirect: login, // Starts the login flow
+    user
   } = useAuth0();
 
   const signup = () =>
@@ -16,10 +17,12 @@ export default function Header() {
   if (isLoading) return "Loading...";
 
   return (
+    
     <header className="sticky top-0 z-50 mx-auto flex h-24 w-full max-w-[1440px] items-center justify-between border-b border-line bg-cream px-6 md:px-16 box-content">
       <Link to="/" className="font-display text-4xl font-extrabold text-ink">
         eventify
       </Link>
+      <p>{user?.name}</p>
       <nav className="flex items-center gap-6">
         {isAuthenticated ? (
           <>
