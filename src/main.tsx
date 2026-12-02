@@ -8,8 +8,8 @@ import App from './App.tsx'
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Auth0Provider
-      domain="dev-jra8fm4winn8ocy2.us.auth0.com"
-      clientId="el6M81UI6fZpKalnow89UkJVeJzV1ylR"
+      domain={import.meta.env.VITE_AUTH0_DOMAIN}
+      clientId={import.meta.env.VITE_AUTH0_CLIENT_ID}
       authorizationParams={{ redirect_uri: window.location.origin }}
     >
       <BrowserRouter>
