@@ -1,69 +1,17 @@
 import { useState } from 'react'
-import EventCard, { type EventCardProps } from '../components/event-card'
+import PublicEventCard from '../components/public-event-card'
 import SearchBar from '../components/search-bar'
-
-type EventItem = EventCardProps & { startsAt: string }
-
-const events: EventItem[] = [
-  {
-    title: 'Keramikworkshop',
-    posterText: 'Skapa\nmed lera.',
-    date: 'Lör 21 juni · 14.00',
-    price: '180 kr',
-    posterClassName: 'bg-mustard text-ink',
-    startsAt: '2026-06-21T14:00',
-  },
-  {
-    title: 'Öppen träff',
-    posterText: 'Träffas\n& umgås.',
-    date: 'Ons 25 juni · 18.30',
-    price: 'Gratis',
-    posterClassName: 'bg-brand text-cream',
-    startsAt: '2026-06-25T18:30',
-  },
-  {
-    title: 'Fika & nya kontakter',
-    posterText: 'Fika\n& idéer.',
-    date: 'Lör 28 juni · 10.00',
-    price: '120 kr',
-    posterClassName: 'bg-sage text-ink',
-    startsAt: '2026-06-28T10:00',
-  },
-  {
-    title: 'Kvällspromenad',
-    posterText: 'Ut en\nsväng.',
-    date: '2 juli · 18.00',
-    price: 'Gratis',
-    posterClassName: 'bg-mustard text-ink',
-    startsAt: '2026-07-02T18:00',
-  },
-  {
-    title: 'Bokbytarkväll',
-    posterText: 'Byt en bok.\nHitta en ny.',
-    date: '4 juli · 17.30',
-    price: 'Gratis',
-    posterClassName: 'bg-brand text-cream',
-    startsAt: '2026-07-04T17:30',
-  },
-  {
-    title: 'Rita tillsammans',
-    posterText: 'Papper, penna\n& sällskap.',
-    date: '6 juli · 13.00',
-    price: '80 kr',
-    posterClassName: 'bg-sage text-ink',
-    startsAt: '2026-07-06T13:00',
-  },
-]
+import usePublicEvents from '../hooks/use-public-events'
 
 export default function Events() {
   const [query, setQuery] = useState('')
   const [ascending, setAscending] = useState(true)
+  const events = usePublicEvents()
 
-  const visible = events
-    .filter((e) => e.title.toLowerCase().includes(query.trim().toLowerCase()))
-    .sort((a, b) =>
-      ascending ? a.startsAt.localeCompare(b.startsAt) : b.startsAt.localeCompare(a.startsAt),
-    )
+  const visible = events.status === 'loaded'
+    ? events.events.filter((e) => e.title.toLowerCase().includes(query.trim().toLowerCase()))
+    : []
+  if (!ascending) visible.reverse()
 
   return (
     <div className="mx-auto max-w-[1312px] px-6 md:px-0">
@@ -85,7 +33,7 @@ export default function Events() {
             <h2 className="font-display text-[28px] font-extrabold text-ink">
               Alla event
             </h2>
-            <span className="text-[15px] text-muted">{visible.length} event</span>
+            {events.status === 'loaded' && <span className="text-[15px] text-muted">{visible.length} event</span>}
           </div>
           <button
             type="button"
@@ -96,24 +44,21 @@ export default function Events() {
           </button>
         </div>
 
-        {visible.length > 0 ? (
+        {events.status === 'loading' && <p className="mt-10 text-muted">Laddar event...</p>}
+        {events.status === 'error' && <p role="alert" className="mt-10 text-muted">Kunde inte hämta event. Försök igen senare.</p>}
+        {events.status === 'loaded' && (visible.length > 0 ? (
           <div className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {visible.map((event) => (
-              <EventCard
-                key={event.title}
-                title={event.title}
-                posterText={event.posterText}
-                date={event.date}
-                price={event.price}
-                posterClassName={event.posterClassName}
-              />
+              <PublicEventCard key={event.id} event={event} />
             ))}
           </div>
         ) : (
-          <p className="mt-10 text-muted">Inga event matchade din sökning.</p>
-        )}
+          <p className="mt-10 text-muted">
+            {events.events.length === 0 ? 'Det finns inga publika event just nu.' : 'Inga event matchade din sökning.'}
+          </p>
+        ))}
 
-        <div className="mt-10 flex items-center justify-between text-base">
+        {events.status === 'loaded' && <div className="mt-10 flex items-center justify-between text-base">
           <p className="text-muted">Du har sett alla {visible.length} event.</p>
           <button
             type="button"
@@ -122,7 +67,7 @@ export default function Events() {
           >
             Till toppen ↑
           </button>
-        </div>
+        </div>}
       </section>
     </div>
   )

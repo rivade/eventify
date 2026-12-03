@@ -1,32 +1,11 @@
 import { Link } from 'react-router'
-import EventCard, { type EventCardProps } from '../components/event-card'
+import PublicEventCard from '../components/public-event-card'
 import Hero from '../components/hero'
-
-const events: EventCardProps[] = [
-  {
-    title: 'Keramikworkshop',
-    posterText: 'Skapa\nmed lera.',
-    date: 'Lör 21 juni · 14.00',
-    price: '180 kr',
-    posterClassName: 'bg-mustard text-ink',
-  },
-  {
-    title: 'Öppen träff',
-    posterText: 'Träffas\n& umgås.',
-    date: 'Ons 25 juni · 18.30',
-    price: 'Gratis',
-    posterClassName: 'bg-brand text-cream',
-  },
-  {
-    title: 'Fika & nya kontakter',
-    posterText: 'Fika\n& idéer.',
-    date: 'Lör 28 juni · 10.00',
-    price: '120 kr',
-    posterClassName: 'bg-sage text-ink',
-  },
-]
+import usePublicEvents from '../hooks/use-public-events'
 
 export default function Landing() {
+  const events = usePublicEvents()
+
   return (
     <>
       <Hero />
@@ -37,11 +16,19 @@ export default function Landing() {
             Visa alla ↗
           </Link>
         </div>
-        <div className="mt-8 grid gap-6 md:grid-cols-3">
-          {events.map((event) => (
-            <EventCard key={event.title} {...event} />
-          ))}
-        </div>
+        {events.status === 'loading' && <p className="mt-8 text-muted">Laddar event...</p>}
+        {events.status === 'error' && <p role="alert" className="mt-8 text-muted">Kunde inte hämta event. Försök igen senare.</p>}
+        {events.status === 'loaded' && (
+          events.events.length === 0 ? (
+            <p className="mt-8 text-muted">Det finns inga publika event just nu.</p>
+          ) : (
+            <div className="mt-8 grid gap-6 md:grid-cols-3">
+              {events.events.slice(0, 3).map((event) => (
+                <PublicEventCard key={event.id} event={event} />
+              ))}
+            </div>
+          )
+        )}
       </section>
     </>
   )

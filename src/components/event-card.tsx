@@ -20,7 +20,7 @@ export default function EventCard({
   return (
     <article className="overflow-hidden rounded-[7px] border border-line bg-card">
       <div className={`flex h-[194px] items-center px-[23px] ${posterClassName}`}>
-        <p className="whitespace-pre-line font-display text-5xl font-extrabold leading-[47px] tracking-[-1.2px]">
+        <p className="line-clamp-3 min-w-0 whitespace-pre-line break-words font-display text-5xl font-extrabold leading-[47px] tracking-[-1.2px]">
           {posterText}
         </p>
       </div>
