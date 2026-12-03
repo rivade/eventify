@@ -21,7 +21,7 @@ public static class TodoEndpoints
         app.MapPost("/api/events/{eventId:int}/todos", async Task<IResult> (
             int eventId, CreateTodoRequest request, IEventService events, ITodoService todos, CancellationToken ct) =>
         {
-            if (string.IsNullOrWhiteSpace(request.Title) || string.IsNullOrWhiteSpace(request.Description))
+            if (!ApiMapping.IsValidTodo(request.Title, request.Description))
                 return ApiMapping.Invalid("Title and description are required.");
             if (await events.GetEventAsync(eventId, ct) is null) return TypedResults.NotFound();
 

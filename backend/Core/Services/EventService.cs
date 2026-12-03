@@ -21,6 +21,10 @@ public sealed class EventService(IEventRepository repository) : IEventService
         return repository.AddAsync(eventItem, cancellationToken);
     }
 
+    public Task<Event> CreateWithOrganizerAndTodosAsync(
+        Event eventItem, string userId, IReadOnlyList<Todo> todos, CancellationToken cancellationToken) =>
+        repository.AddWithOrganizerAndTodosAsync(eventItem, userId, todos, cancellationToken);
+
     public Task SaveAsync(CancellationToken cancellationToken = default) =>
         repository.SaveAsync(cancellationToken);
 

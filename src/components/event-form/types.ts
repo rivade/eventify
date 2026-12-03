@@ -5,6 +5,8 @@ export type Todo = {
   done: boolean
 }
 
+export type TodoDraft = Omit<Todo, 'id'>
+
 export type Person = {
   id: number
   name: string

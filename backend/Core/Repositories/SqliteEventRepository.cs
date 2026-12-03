@@ -28,6 +28,24 @@ public class SqliteEventRepository(EventifyDbContext dbContext) : IEventReposito
         return eventItem;
     }
 
+    public async Task<Event> AddWithOrganizerAndTodosAsync(
+        Event eventItem, string userId, IReadOnlyList<Todo> todos, CancellationToken cancellationToken = default)
+    {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        dbContext.Events.Add(eventItem);
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        dbContext.Organizers.Add(new Organizer { UserId = userId, EventId = eventItem.Id });
+        foreach (var todo in todos)
+        {
+            todo.EventID = eventItem.Id;
+        }
+        dbContext.Todos.AddRange(todos);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return eventItem;
+    }
+
     public Task SaveAsync(CancellationToken cancellationToken = default) =>
         dbContext.SaveChangesAsync(cancellationToken);
 

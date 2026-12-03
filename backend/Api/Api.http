@@ -23,6 +23,25 @@ Content-Type: application/json
   "price": 180
 }
 
+### Create an event, its organizer and todos atomically
+POST {{baseUrl}}/api/events/with-organizer
+Content-Type: application/json
+
+{
+  "event": {
+    "title": "Community meetup",
+    "date": "2026-12-10",
+    "time": "14:00",
+    "description": "A meetup for the community",
+    "isPrivate": false,
+    "price": 0
+  },
+  "userId": "auth0|example-user",
+  "todos": [
+    { "title": "Book venue", "description": "Confirm the venue", "isDone": false }
+  ]
+}
+
 ### Update an event (omitted or null fields are unchanged)
 PATCH {{baseUrl}}/api/events/{{eventId}}
 Content-Type: application/json

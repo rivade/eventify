@@ -1,10 +1,12 @@
-import { useState, type FormEvent } from 'react'
+import { useAuth0 } from '@auth0/auth0-react'
+import { useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import EventDetailsFields from '../components/event-form/event-details-fields'
 import FormActions from '../components/event-form/form-actions'
+import { createEvent } from '../components/event-form/form-submit'
 import MembersPanel from '../components/event-form/members/members-panel'
 import TodoList from '../components/event-form/todo-list'
-import type { EventDetails, Person, Todo } from '../components/event-form/types'
+import type { EventDetails, Person, Todo, TodoDraft } from '../components/event-form/types'
 
 const editingDetails: EventDetails = {
   title: 'Keramikworkshop',
@@ -49,10 +51,16 @@ const initialInterested: Person[] = [
 ]
 
 export default function EventForm({ isEditing = false }: { isEditing?: boolean }) {
+  const { isAuthenticated, isLoading, user } = useAuth0()
   const [details, setDetails] = useState<EventDetails>(isEditing ? editingDetails : emptyDetails)
-  const [todos, setTodos] = useState<Todo[]>(initialTodos)
+  const [todos, setTodos] = useState<Todo[]>(isEditing ? initialTodos : [])
+  const [draftTodo, setDraftTodo] = useState<TodoDraft>({ title: '', description: '', done: false })
   const [members, setMembers] = useState<Person[]>(isEditing ? initialMembers : [])
   const [interested, setInterested] = useState<Person[]>(isEditing ? initialInterested : [])
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
+  const [createdEventId, setCreatedEventId] = useState<number | null>(null)
+  const submitting = useRef(false)
 
   const addMember = (person: Person) => {
     setInterested((list) => list.filter((p) => p.id !== person.id))
@@ -64,8 +72,37 @@ export default function EventForm({ isEditing = false }: { isEditing?: boolean }
     setInterested((list) => [...list, person])
   }
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
+    if (isEditing || submitting.current || createdEventId !== null) return
+
+    setSubmitError(null)
+    if (!isAuthenticated || !user?.sub) {
+      setSubmitError('Du måste vara inloggad för att skapa ett event.')
+      return
+    }
+    if (!details.description.trim()) {
+      setSubmitError('Ange en beskrivning för eventet.')
+      return
+    }
+    const hasDraft = Boolean(draftTodo.title.trim() || draftTodo.description.trim() || draftTodo.done)
+    const allTodos = hasDraft ? [...todos, draftTodo] : todos
+    if (allTodos.some((todo) => !todo.title.trim() || !todo.description.trim())) {
+      setSubmitError('Alla uppgifter behöver en titel och en beskrivning.')
+      return
+    }
+
+    submitting.current = true
+    setIsSubmitting(true)
+    try {
+      const eventId = await createEvent(details, user.sub, allTodos)
+      setCreatedEventId(eventId)
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : 'Kunde inte skapa eventet.')
+    } finally {
+      submitting.current = false
+      setIsSubmitting(false)
+    }
   }
 
   if (!isEditing) {
@@ -80,9 +117,21 @@ export default function EventForm({ isEditing = false }: { isEditing?: boolean }
           <EventDetailsFields values={details} onChange={setDetails} />
         </div>
         <div className="mt-10">
-          <TodoList todos={todos} onChange={setTodos} isEditing={false} />
+          <TodoList
+            todos={todos}
+            onChange={setTodos}
+            isEditing={false}
+            draft={draftTodo}
+            onDraftChange={setDraftTodo}
+          />
         </div>
-        <FormActions isEditing={false} />
+        {submitError && <p role="alert" className="mt-4 text-brand">{submitError}</p>}
+        {createdEventId !== null && (
+          <p role="status" className="mt-4 text-ink">
+            Eventet skapades (ID: {createdEventId}). Ladda om sidan för att skapa ett nytt.
+          </p>
+        )}
+        <FormActions isEditing={false} disabled={isLoading || isSubmitting || createdEventId !== null} />
       </form>
     )
   }
@@ -126,7 +175,7 @@ export default function EventForm({ isEditing = false }: { isEditing?: boolean }
       </div>
 
       <div className="mx-auto mt-14 max-w-[760px]">
-        <TodoList todos={todos} onChange={setTodos} isEditing />
+        <TodoList todos={todos} onChange={setTodos} isEditing draft={draftTodo} onDraftChange={setDraftTodo} />
       </div>
 
       <FormActions isEditing />

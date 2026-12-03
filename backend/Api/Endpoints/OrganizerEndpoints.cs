@@ -1,7 +1,6 @@
 using Api.Contracts;
 using Core.Services;
 using Microsoft.EntityFrameworkCore;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Api.Endpoints;
 
@@ -14,7 +13,7 @@ public static class OrganizerEndpoints
         group.MapGet("/", async Task<IResult> (
             string? userId, IOrganizerService service, CancellationToken ct) =>
         {
-            if (!IsValidUserId(userId)) return ApiMapping.Invalid("A userId is required.");
+            if (!ApiMapping.IsValidUserId(userId)) return ApiMapping.Invalid("A userId is required.");
             var eventIds = await service.GetEventIdsByUserAsync(userId, ct);
             return TypedResults.Ok(eventIds);
         }).WithSummary("List event IDs organized by a user")
@@ -33,7 +32,7 @@ public static class OrganizerEndpoints
             CreateOrganizerRequest request, IOrganizerService service, CancellationToken ct) =>
         {
             var userId = request.UserId;
-            if (!IsValidUserId(userId)) return ApiMapping.Invalid("A userId is required.");
+            if (!ApiMapping.IsValidUserId(userId)) return ApiMapping.Invalid("A userId is required.");
             if (request.EventId <= 0) return ApiMapping.Invalid("A positive eventId is required.");
 
             try
@@ -59,7 +58,7 @@ public static class OrganizerEndpoints
         group.MapDelete("/{eventId:int}", async Task<IResult> (
             int eventId, string? userId, IOrganizerService service, CancellationToken ct) =>
         {
-            if (!IsValidUserId(userId)) return ApiMapping.Invalid("A userId is required.");
+            if (!ApiMapping.IsValidUserId(userId)) return ApiMapping.Invalid("A userId is required.");
             return await service.DeleteAsync(eventId, userId, ct)
                 ? TypedResults.NoContent() : TypedResults.NotFound();
         }).WithSummary("Remove an organizer from an event")
@@ -67,6 +66,4 @@ public static class OrganizerEndpoints
           .Produces(StatusCodes.Status404NotFound);
     }
 
-    private static bool IsValidUserId([NotNullWhen(true)] string? userId) =>
-        !string.IsNullOrWhiteSpace(userId) && userId == userId.Trim();
 }

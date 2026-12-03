@@ -2,6 +2,7 @@ using Api.Contracts;
 using Core.Models;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Api.Endpoints;
 
@@ -18,6 +19,12 @@ internal static class ApiMapping
 
     public static OrganizerResponse ToResponse(this Organizer item) =>
         new(item.UserId, item.EventId);
+
+    public static bool IsValidUserId([NotNullWhen(true)] string? userId) =>
+        !string.IsNullOrWhiteSpace(userId) && userId == userId.Trim();
+
+    public static bool IsValidTodo([NotNullWhen(true)] string? title, [NotNullWhen(true)] string? description) =>
+        !string.IsNullOrWhiteSpace(title) && !string.IsNullOrWhiteSpace(description);
 
     public static bool IsForeignKeyViolation(this DbUpdateException exception) =>
         exception.InnerException is SqliteException { SqliteExtendedErrorCode: 787 };

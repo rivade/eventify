@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 
-export default function FormActions({ isEditing }: { isEditing: boolean }) {
+export default function FormActions({ isEditing, disabled = false }: { isEditing: boolean; disabled?: boolean }) {
   return (
     <div
       className={`flex flex-wrap items-center gap-6 ${
@@ -9,7 +9,8 @@ export default function FormActions({ isEditing }: { isEditing: boolean }) {
     >
       <button
         type="submit"
-        className="rounded-[5px] bg-ink px-8 py-3.5 text-base font-bold text-cream"
+        disabled={disabled}
+        className="rounded-[5px] bg-ink px-8 py-3.5 text-base font-bold text-cream disabled:cursor-not-allowed disabled:opacity-50"
       >
         {isEditing ? 'Spara ändringar' : 'Skapa event'}
       </button>

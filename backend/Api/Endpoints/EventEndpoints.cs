@@ -23,23 +23,41 @@ public static class EventEndpoints
 
         group.MapPost("/", async Task<IResult> (CreateEventRequest request, IEventService service, CancellationToken ct) =>
         {
-            if (string.IsNullOrWhiteSpace(request.Title) || !request.Date.HasValue || !request.Time.HasValue ||
-                string.IsNullOrWhiteSpace(request.Description))
-                return ApiMapping.Invalid("Title, date, time and description are required.");
-            if (!IsValidPrice(request.Price))
-                return ApiMapping.Invalid("Price must be non-negative with at most two decimal places.");
+            var error = ValidateEvent(request);
+            if (error is not null) return ApiMapping.Invalid(error);
 
-            var item = await service.CreateEventAsync(new Event
-            {
-                Title = request.Title.Trim(),
-                Date = request.Date.Value,
-                Time = request.Time.Value,
-                Description = request.Description.Trim(),
-                IsPrivate = request.IsPrivate,
-                Price = request.Price ?? 0m
-            }, ct);
+            var item = await service.CreateEventAsync(ToEvent(request), ct);
             return TypedResults.Created($"/api/events/{item.Id}", item.ToResponse());
         }).WithSummary("Create an event")
+          .Produces<EventResponse>(StatusCodes.Status201Created).ProducesProblem(StatusCodes.Status400BadRequest);
+
+        group.MapPost("/with-organizer", async Task<IResult> (
+            CreateEventWithOrganizerRequest request, IEventService service, CancellationToken ct) =>
+        {
+            if (request.Event is null) return ApiMapping.Invalid("Event details are required.");
+            var error = ValidateEvent(request.Event);
+            if (error is not null) return ApiMapping.Invalid(error);
+            var userId = request.UserId;
+            if (!ApiMapping.IsValidUserId(userId)) return ApiMapping.Invalid("A userId is required.");
+            if (request.Todos is null) return ApiMapping.Invalid("A todos list is required.");
+
+            var todos = new List<Todo>();
+            foreach (var todo in request.Todos)
+            {
+                if (todo is null || !ApiMapping.IsValidTodo(todo.Title, todo.Description))
+                    return ApiMapping.Invalid("Each todo needs a title and description.");
+                todos.Add(new Todo
+                {
+                    Title = todo.Title.Trim(),
+                    Description = todo.Description.Trim(),
+                    IsDone = todo.IsDone
+                });
+            }
+
+            var item = await service.CreateWithOrganizerAndTodosAsync(ToEvent(request.Event), userId, todos, ct);
+            return TypedResults.Created($"/api/events/{item.Id}", item.ToResponse());
+        }).WithSummary("Create an event with its organizer and todos")
+          .WithDescription("Creates the event, organizer link and todos in one database transaction.")
           .Produces<EventResponse>(StatusCodes.Status201Created).ProducesProblem(StatusCodes.Status400BadRequest);
 
         group.MapPatch("/{id:int}", async Task<IResult> (
@@ -73,4 +91,22 @@ public static class EventEndpoints
 
     private static bool IsValidPrice(decimal? price) =>
         !price.HasValue || (price.Value >= 0m && decimal.Round(price.Value, 2) == price.Value);
+
+    private static string? ValidateEvent(CreateEventRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Title) || !request.Date.HasValue || !request.Time.HasValue ||
+            string.IsNullOrWhiteSpace(request.Description))
+            return "Title, date, time and description are required.";
+        return IsValidPrice(request.Price) ? null : "Price must be non-negative with at most two decimal places.";
+    }
+
+    private static Event ToEvent(CreateEventRequest request) => new()
+    {
+        Title = request.Title!.Trim(),
+        Date = request.Date!.Value,
+        Time = request.Time!.Value,
+        Description = request.Description!.Trim(),
+        IsPrivate = request.IsPrivate,
+        Price = request.Price ?? 0m
+    };
 }

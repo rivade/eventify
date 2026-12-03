@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import type { Todo } from './types'
+import type { Todo, TodoDraft } from './types'
 
 const cell =
   'w-full rounded-[4px] border border-[#d8d8cb] bg-[#fcfaf5] px-2.5 py-2.5 text-sm text-ink placeholder:text-muted focus:border-ink focus:outline-none'
@@ -8,32 +7,28 @@ type Props = {
   todos: Todo[]
   onChange: (todos: Todo[]) => void
   isEditing: boolean
+  draft: TodoDraft
+  onDraftChange: (draft: TodoDraft) => void
 }
 
-export default function TodoList({ todos, onChange, isEditing }: Props) {
-  const [draftTitle, setDraftTitle] = useState('')
-  const [draftDescription, setDraftDescription] = useState('')
-  const [draftDone, setDraftDone] = useState(false)
-
+export default function TodoList({ todos, onChange, isEditing, draft, onDraftChange }: Props) {
   const doneCount = todos.filter((t) => t.done).length
 
   const update = (id: number, patch: Partial<Todo>) =>
     onChange(todos.map((t) => (t.id === id ? { ...t, ...patch } : t)))
 
   const addDraft = () => {
-    if (!draftTitle.trim()) return
+    if (!draft.title.trim()) return
     onChange([
       ...todos,
       {
         id: Date.now(),
-        title: draftTitle.trim(),
-        description: draftDescription.trim(),
-        done: draftDone,
+        title: draft.title.trim(),
+        description: draft.description.trim(),
+        done: draft.done,
       },
     ])
-    setDraftTitle('')
-    setDraftDescription('')
-    setDraftDone(false)
+    onDraftChange({ title: '', description: '', done: false })
   }
 
   return (
@@ -91,23 +86,23 @@ export default function TodoList({ todos, onChange, isEditing }: Props) {
         <div className="grid min-w-[560px] grid-cols-[180px_1fr_72px_72px] items-center gap-4 px-3 py-2.5">
           <input
             aria-label="Ny uppgift, titel"
-            value={draftTitle}
-            onChange={(e) => setDraftTitle(e.target.value)}
+            value={draft.title}
+            onChange={(e) => onDraftChange({ ...draft, title: e.target.value })}
             placeholder="Titel på uppgiften"
             className={cell}
           />
           <input
             aria-label="Ny uppgift, beskrivning"
-            value={draftDescription}
-            onChange={(e) => setDraftDescription(e.target.value)}
+            value={draft.description}
+            onChange={(e) => onDraftChange({ ...draft, description: e.target.value })}
             placeholder="Beskrivning"
             className={cell}
           />
           <input
             type="checkbox"
             aria-label="Ny uppgift färdig"
-            checked={draftDone}
-            onChange={(e) => setDraftDone(e.target.checked)}
+            checked={draft.done}
+            onChange={(e) => onDraftChange({ ...draft, done: e.target.checked })}
             className="ml-3 h-5 w-5 cursor-pointer accent-ink"
           />
           <span />

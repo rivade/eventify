@@ -8,7 +8,6 @@ export default function Header() {
     isAuthenticated,
     error,
     loginWithRedirect: login, // Starts the login flow
-    user
   } = useAuth0();
 
   const signup = () =>
