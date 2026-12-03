@@ -5,9 +5,16 @@ import TodoOverview from './todo-overview'
 type Props = {
   todos: Todo[]
   onToggleTodo: (id: number) => void
+  onDelete: () => void
 }
 
-export default function OrganizerPanel({ todos, onToggleTodo }: Props) {
+export default function OrganizerPanel({ todos, onToggleTodo, onDelete }: Props) {
+  const handleDelete = () => {
+    if (confirm('Är du säker på att du vill ta bort det här eventet? Relaterad data tas också bort.')) {
+      onDelete()
+    }
+  }
+
   return (
     <div className="flex flex-col gap-8">
       <div className="rounded-[7px] border border-line bg-card px-8 py-7">
@@ -17,12 +24,20 @@ export default function OrganizerPanel({ todos, onToggleTodo }: Props) {
         <p className="mb-6 mt-3 text-[17px] leading-[26px] text-muted">
           Uppdatera detaljer, hantera medlemmar och planera inför eventet.
         </p>
-        <Link
-          to="/events/edit"
-          className="block w-full rounded-md bg-ink px-6 py-4 text-center text-[17px] font-bold text-cream"
-        >
-          Redigera event
-        </Link>
+        <div className="flex gap-3">
+          <Link
+            to="/events/edit"
+            className="block flex-1 rounded-md bg-ink px-6 py-4 text-center text-[17px] font-bold text-cream"
+          >
+            Redigera event
+          </Link>
+          <button
+            onClick={handleDelete}
+            className="rounded-md bg-brand px-6 py-4 text-[17px] font-bold text-card hover:bg-opacity-90"
+          >
+            Ta bort event
+          </button>
+        </div>
       </div>
       <TodoOverview todos={todos} onToggle={onToggleTodo} />
     </div>

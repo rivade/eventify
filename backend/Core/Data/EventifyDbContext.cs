@@ -16,6 +16,10 @@ public class EventifyDbContext(DbContextOptions<EventifyDbContext> options) : Db
     {
         base.OnModelCreating(modelBuilder);
 
+        modelBuilder.Entity<Event>()
+            .Property(e => e.Price)
+            .HasColumnType("REAL");
+
         modelBuilder.Entity<Todo>()
             .HasOne<Event>()
             .WithMany()

@@ -10,7 +10,7 @@ export default function Router() {
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/events" element={<Events />} />
-        <Route path="/events/view" element={<EventView />} />
+        <Route path="/events/view/:id" element={<EventView />} />
         <Route path="/create" element={<EventForm />} />
         <Route path="/events/edit" element={<EventForm isEditing />} />
       </Routes>

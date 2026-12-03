@@ -6,7 +6,7 @@ export type EventCardProps = {
   date: string
   price: string
   posterClassName: string
-  to?: string
+  to: string
 }
 
 export default function EventCard({
@@ -15,7 +15,7 @@ export default function EventCard({
   date,
   price,
   posterClassName,
-  to = '#',
+  to,
 }: EventCardProps) {
   return (
     <article className="overflow-hidden rounded-[7px] border border-line bg-card">

@@ -61,8 +61,36 @@ public class SqliteEventRepository(EventifyDbContext dbContext) : IEventReposito
             return false;
         }
 
+        // Get all person IDs associated with this event through InterestedPeople
+        var interestedPersonIds = await dbContext.InterestedPeople
+            .Where(ip => ip.EventID == id)
+            .Select(ip => ip.PersonID)
+            .ToListAsync(cancellationToken);
+
+        // Get all person IDs associated with this event through MemberPeople
+        var memberPersonIds = await dbContext.MemberPeople
+            .Where(mp => mp.EventID == id)
+            .Select(mp => mp.PersonID)
+            .ToListAsync(cancellationToken);
+
+        // Combine both lists and remove duplicates
+        var allPersonIds = interestedPersonIds.Union(memberPersonIds).ToList();
+
+        // Remove the event (cascade delete will remove todos, organizers, interested people, and members)
         dbContext.Events.Remove(eventItem);
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        // Now delete the orphaned people records
+        if (allPersonIds.Count > 0)
+        {
+            var peoplesToDelete = await dbContext.People
+                .Where(p => allPersonIds.Contains(p.Id))
+                .ToListAsync(cancellationToken);
+
+            dbContext.People.RemoveRange(peoplesToDelete);
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+
         return true;
     }
 }

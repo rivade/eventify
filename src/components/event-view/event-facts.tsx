@@ -1,6 +1,6 @@
 type Props = {
   when: string
-  place: string
+  isPrivate: boolean
   price: string
 }
 
@@ -13,11 +13,11 @@ function Fact({ label, value, bold }: { label: string; value: string; bold?: boo
   )
 }
 
-export default function EventFacts({ when, place, price }: Props) {
+export default function EventFacts({ when, isPrivate, price }: Props) {
   return (
     <dl className="grid gap-6 border-t border-line pt-7 sm:grid-cols-3">
       <Fact label="När" value={when} bold />
-      <Fact label="Plats" value={place} />
+      <Fact label="Synlighet" value={isPrivate ? 'Privat' : 'Publikt'} />
       <Fact label="Pris" value={price} bold />
     </dl>
   )
