@@ -61,36 +61,32 @@ public class SqliteEventRepository(EventifyDbContext dbContext) : IEventReposito
             return false;
         }
 
-        // Get all person IDs associated with this event through InterestedPeople
-        var interestedPersonIds = await dbContext.InterestedPeople
-            .Where(ip => ip.EventID == id)
-            .Select(ip => ip.PersonID)
+        var personIds = await dbContext.InterestedPeople
+            .Where(link => link.EventID == id)
+            .Select(link => link.PersonID)
+            .Union(dbContext.MemberPeople
+                .Where(link => link.EventID == id)
+                .Select(link => link.PersonID))
             .ToListAsync(cancellationToken);
 
-        // Get all person IDs associated with this event through MemberPeople
-        var memberPersonIds = await dbContext.MemberPeople
-            .Where(mp => mp.EventID == id)
-            .Select(mp => mp.PersonID)
-            .ToListAsync(cancellationToken);
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
-        // Combine both lists and remove duplicates
-        var allPersonIds = interestedPersonIds.Union(memberPersonIds).ToList();
-
-        // Remove the event (cascade delete will remove todos, organizers, interested people, and members)
         dbContext.Events.Remove(eventItem);
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        // Now delete the orphaned people records
-        if (allPersonIds.Count > 0)
-        {
-            var peoplesToDelete = await dbContext.People
-                .Where(p => allPersonIds.Contains(p.Id))
-                .ToListAsync(cancellationToken);
+        var orphans = await dbContext.People
+            .Where(person => personIds.Contains(person.Id)
+                && !dbContext.InterestedPeople.Any(link => link.PersonID == person.Id)
+                && !dbContext.MemberPeople.Any(link => link.PersonID == person.Id))
+            .ToListAsync(cancellationToken);
 
-            dbContext.People.RemoveRange(peoplesToDelete);
+        if (orphans.Count > 0)
+        {
+            dbContext.People.RemoveRange(orphans);
             await dbContext.SaveChangesAsync(cancellationToken);
         }
 
+        await transaction.CommitAsync(cancellationToken);
         return true;
     }
 }

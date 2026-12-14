@@ -12,6 +12,14 @@ public sealed class SqlitePersonRepository(EventifyDbContext db) : IPersonReposi
     public Task<Person?> GetAsync(int id, CancellationToken cancellationToken) =>
         db.People.AsNoTracking().SingleOrDefaultAsync(person => person.Id == id, cancellationToken);
 
+    public Task<Person?> GetByEmailAsync(string email, CancellationToken cancellationToken)
+    {
+        var normalized = email.ToLower();
+        return db.People.AsNoTracking()
+            .OrderBy(person => person.Id)
+            .FirstOrDefaultAsync(person => person.Email.ToLower() == normalized, cancellationToken);
+    }
+
     public async Task<Person> AddAsync(Person person, CancellationToken cancellationToken)
     {
         db.People.Add(person);
