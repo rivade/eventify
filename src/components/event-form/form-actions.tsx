@@ -1,6 +1,8 @@
 import { Link } from 'react-router'
 
-export default function FormActions({ isEditing, disabled = false }: { isEditing: boolean; disabled?: boolean }) {
+type Props = { isEditing: boolean; disabled?: boolean; cancelTo?: string }
+
+export default function FormActions({ isEditing, disabled = false, cancelTo = '/events' }: Props) {
   return (
     <div
       className={`flex flex-wrap items-center gap-6 ${
@@ -15,7 +17,7 @@ export default function FormActions({ isEditing, disabled = false }: { isEditing
         {isEditing ? 'Spara ändringar' : 'Skapa event'}
       </button>
       <Link
-        to="/events"
+        to={cancelTo}
         className={`text-base font-bold text-ink ${isEditing ? '' : 'underline'}`}
       >
         Avbryt

@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router'
 import Events from '../pages/events'
 import EventForm from '../pages/eventform'
+import EventEdit from '../pages/eventedit'
 import EventView from '../pages/eventview'
 import Landing from '../pages/landing'
 
@@ -12,7 +13,7 @@ export default function Router() {
         <Route path="/events" element={<Events />} />
         <Route path="/events/view/:id" element={<EventView />} />
         <Route path="/create" element={<EventForm />} />
-        <Route path="/events/edit" element={<EventForm isEditing />} />
+        <Route path="/events/edit/:id" element={<EventEdit />} />
       </Routes>
     </>
   )

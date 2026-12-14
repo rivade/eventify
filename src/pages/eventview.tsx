@@ -206,7 +206,7 @@ function EventDetailsView({ id }: { id: string }) {
             </div>
             <div>
               {isOrganizer ? (
-                <OrganizerPanel todos={eventTodos} onToggleTodo={handleToggleTodo} onDelete={handleDeleteEvent} />
+                <OrganizerPanel eventId={event.id} todos={eventTodos} onToggleTodo={handleToggleTodo} onDelete={handleDeleteEvent} />
               ) : (
                 <InterestForm eventId={event.id} />
               )}

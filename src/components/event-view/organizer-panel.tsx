@@ -3,12 +3,13 @@ import type { Todo } from '../event-form/types'
 import TodoOverview from './todo-overview'
 
 type Props = {
+  eventId: number
   todos: Todo[]
   onToggleTodo: (id: number) => void
   onDelete: () => void
 }
 
-export default function OrganizerPanel({ todos, onToggleTodo, onDelete }: Props) {
+export default function OrganizerPanel({ eventId, todos, onToggleTodo, onDelete }: Props) {
   const handleDelete = () => {
     if (confirm('Är du säker på att du vill ta bort det här eventet? Relaterad data tas också bort.')) {
       onDelete()
@@ -26,7 +27,7 @@ export default function OrganizerPanel({ todos, onToggleTodo, onDelete }: Props)
         </p>
         <div className="flex gap-3">
           <Link
-            to="/events/edit"
+            to={`/events/edit/${eventId}`}
             className="block flex-1 rounded-md bg-ink px-6 py-4 text-center text-[17px] font-bold text-cream"
           >
             Redigera event
