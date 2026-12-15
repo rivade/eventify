@@ -4,7 +4,7 @@ import EventDetailsFields from '../components/event-form/event-details-fields'
 import FormActions from '../components/event-form/form-actions'
 import MembersPanel from '../components/event-form/members/members-panel'
 import TodoList from '../components/event-form/todo-list'
-import { loadEventForEdit, moveAttendee, NotFoundError, saveEventEdits } from '../components/event-form/edit-api'
+import { deleteInterested, loadEventForEdit, moveAttendee, NotFoundError, saveEventEdits } from '../components/event-form/edit-api'
 import type { EventDetails, Person, Todo, TodoDraft } from '../components/event-form/types'
 
 type LoadState = 'loading' | 'not-found' | 'error' | 'loaded'
@@ -63,6 +63,22 @@ export default function EventEdit() {
     } catch (err) {
       console.error('Could not update member:', err)
       setError('Kunde inte uppdatera medlemmen. Försök igen.')
+    } finally {
+      moving.current.delete(person.id)
+    }
+  }
+
+  const deleteInterestedPerson = async (person: Person) => {
+    if (moving.current.has(person.id)) return
+    if (!confirm(`Ta bort ${person.name} från intresseanmälda? Det går inte att ångra.`)) return
+    moving.current.add(person.id)
+    setError(null)
+    try {
+      await deleteInterested(eventId, person.id)
+      setInterested((list) => list.filter((p) => p.id !== person.id))
+    } catch (err) {
+      console.error('Could not delete interested person:', err)
+      setError('Kunde inte ta bort personen. Försök igen.')
     } finally {
       moving.current.delete(person.id)
     }
@@ -149,6 +165,7 @@ export default function EventEdit() {
           interested={interested}
           onAdd={(person) => void moveAttendeeTo(person, true)}
           onRemove={(person) => void moveAttendeeTo(person, false)}
+          onDeleteInterested={(person) => void deleteInterestedPerson(person)}
         />
       </div>
 

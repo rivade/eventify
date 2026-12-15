@@ -1,15 +1,17 @@
 import { Link } from 'react-router'
-import type { Todo } from '../event-form/types'
+import type { Person, Todo } from '../event-form/types'
+import MembersOverview from './members-overview'
 import TodoOverview from './todo-overview'
 
 type Props = {
   eventId: number
   todos: Todo[]
+  members: Person[]
   onToggleTodo: (id: number) => void
   onDelete: () => void
 }
 
-export default function OrganizerPanel({ eventId, todos, onToggleTodo, onDelete }: Props) {
+export default function OrganizerPanel({ eventId, todos, members, onToggleTodo, onDelete }: Props) {
   const handleDelete = () => {
     if (confirm('Är du säker på att du vill ta bort det här eventet? Relaterad data tas också bort.')) {
       onDelete()
@@ -40,6 +42,7 @@ export default function OrganizerPanel({ eventId, todos, onToggleTodo, onDelete 
           </button>
         </div>
       </div>
+      <MembersOverview members={members} />
       <TodoOverview todos={todos} onToggle={onToggleTodo} />
     </div>
   )

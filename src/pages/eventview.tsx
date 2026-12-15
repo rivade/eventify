@@ -6,7 +6,8 @@ import EventPoster from '../components/event-view/event-poster'
 import OrganizerPanel from '../components/event-view/organizer-panel'
 import InterestForm from '../components/event-view/interest-form'
 import { eventPosterColor, formatEventDate, formatEventPrice, isEventDetails, type EventDetails } from '../lib/event-data'
-import type { Todo } from '../components/event-form/types'
+import type { Person, Todo } from '../components/event-form/types'
+import { isPerson } from '../components/event-form/edit-api'
 
 type EventResult =
   | { id: string; status: 'not-found' }
@@ -34,6 +35,7 @@ function EventDetailsView({ id }: { id: string }) {
   const [organizer, setOrganizer] = useState<OrganizerResult>({ status: 'none' })
   const [todos, setTodos] = useState<TodosResult>({ status: 'loading' })
   const [updatingTodos, setUpdatingTodos] = useState(new Set<number>())
+  const [members, setMembers] = useState<Person[]>([])
   const [isDeleting, setIsDeleting] = useState(false)
   const validId = /^[1-9]\d*$/.test(id) && Number.isSafeInteger(Number(id)) && Number(id) <= 2147483647
   const { isAuthenticated, user } = useAuth0()
@@ -113,6 +115,26 @@ function EventDetailsView({ id }: { id: string }) {
     }
 
     void loadTodos()
+    return () => controller.abort()
+  }, [id, validId])
+
+  useEffect(() => {
+    if (!validId) return
+    const controller = new AbortController()
+
+    async function loadMembers() {
+      try {
+        const response = await fetch(`http://localhost:5085/api/events/${id}/members`, { signal: controller.signal })
+        if (!response.ok) throw new Error(`Failed to load members (${response.status})`)
+        const data: unknown = await response.json()
+        if (!Array.isArray(data) || !data.every(isPerson)) throw new Error('Invalid members data')
+        if (!controller.signal.aborted) setMembers(data)
+      } catch (error) {
+        if (!controller.signal.aborted) console.error('Could not load members:', error)
+      }
+    }
+
+    void loadMembers()
     return () => controller.abort()
   }, [id, validId])
 
@@ -206,7 +228,7 @@ function EventDetailsView({ id }: { id: string }) {
             </div>
             <div>
               {isOrganizer ? (
-                <OrganizerPanel eventId={event.id} todos={eventTodos} onToggleTodo={handleToggleTodo} onDelete={handleDeleteEvent} />
+                <OrganizerPanel eventId={event.id} todos={eventTodos} members={members} onToggleTodo={handleToggleTodo} onDelete={handleDeleteEvent} />
               ) : (
                 <InterestForm eventId={event.id} />
               )}

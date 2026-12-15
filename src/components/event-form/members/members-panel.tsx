@@ -8,9 +8,10 @@ type Props = {
   interested: Person[]
   onAdd: (person: Person) => void
   onRemove: (person: Person) => void
+  onDeleteInterested?: (person: Person) => void
 }
 
-export default function MembersPanel({ members, interested, onAdd, onRemove }: Props) {
+export default function MembersPanel({ members, interested, onAdd, onRemove, onDeleteInterested }: Props) {
   const [tab, setTab] = useState<MembersTab>('members')
   const isMembers = tab === 'members'
   const list = isMembers ? members : interested
@@ -48,6 +49,7 @@ export default function MembersPanel({ members, interested, onAdd, onRemove }: P
             actionLabel={isMembers ? 'Ta bort' : 'Lägg till'}
             variant={isMembers ? 'outline' : 'solid'}
             onAction={() => (isMembers ? onRemove(person) : onAdd(person))}
+            onDelete={!isMembers && onDeleteInterested ? () => onDeleteInterested(person) : undefined}
           />
         ))}
       </ul>

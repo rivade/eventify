@@ -37,6 +37,8 @@ public sealed class SqliteAttendeeRepository(EventifyDbContext db) : IAttendeeRe
 
     public async Task<bool> RemoveAsync(int eventId, int personId, bool member, CancellationToken cancellationToken)
     {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
         if (member)
         {
             var link = await db.MemberPeople.SingleOrDefaultAsync(
@@ -53,6 +55,20 @@ public sealed class SqliteAttendeeRepository(EventifyDbContext db) : IAttendeeRe
         }
 
         await db.SaveChangesAsync(cancellationToken);
+
+        var stillLinked = await db.InterestedPeople.AnyAsync(item => item.PersonID == personId, cancellationToken) ||
+            await db.MemberPeople.AnyAsync(item => item.PersonID == personId, cancellationToken);
+        if (!stillLinked)
+        {
+            var person = await db.People.SingleOrDefaultAsync(item => item.Id == personId, cancellationToken);
+            if (person is not null)
+            {
+                db.People.Remove(person);
+                await db.SaveChangesAsync(cancellationToken);
+            }
+        }
+
+        await transaction.CommitAsync(cancellationToken);
         return true;
     }
 }

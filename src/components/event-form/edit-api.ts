@@ -19,7 +19,7 @@ async function getJson(url: string, signal?: AbortSignal): Promise<unknown> {
 
 export class NotFoundError extends Error {}
 
-function isPerson(value: unknown): value is Person {
+export function isPerson(value: unknown): value is Person {
   return typeof value === 'object' && value !== null &&
     'id' in value && typeof value.id === 'number' &&
     'name' in value && typeof value.name === 'string' &&
@@ -74,6 +74,10 @@ export async function moveAttendee(eventId: number, personId: number, toMembers:
   const [to, from] = toMembers ? ['members', 'interested'] : ['interested', 'members']
   await send(`${API}/events/${eventId}/${to}/${personId}`, 'PUT')
   await send(`${API}/events/${eventId}/${from}/${personId}`, 'DELETE')
+}
+
+export async function deleteInterested(eventId: number, personId: number) {
+  await send(`${API}/events/${eventId}/interested/${personId}`, 'DELETE')
 }
 
 export async function saveEventEdits(
