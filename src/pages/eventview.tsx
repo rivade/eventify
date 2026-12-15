@@ -38,8 +38,9 @@ function EventDetailsView({ id }: { id: string }) {
   const [members, setMembers] = useState<Person[]>([])
   const [isDeleting, setIsDeleting] = useState(false)
   const validId = /^[1-9]\d*$/.test(id) && Number.isSafeInteger(Number(id)) && Number(id) <= 2147483647
-  const { isAuthenticated, user } = useAuth0()
+  const { isAuthenticated, user, getAccessTokenSilently } = useAuth0()
   const navigate = useNavigate()
+  const isOrganizer = organizer.status === 'loaded' && isAuthenticated && user?.sub === organizer.userId
 
   useEffect(() => {
     if (!validId) return
@@ -119,12 +120,16 @@ function EventDetailsView({ id }: { id: string }) {
   }, [id, validId])
 
   useEffect(() => {
-    if (!validId) return
+    if (!validId || !isOrganizer) return
     const controller = new AbortController()
 
     async function loadMembers() {
       try {
-        const response = await fetch(`http://localhost:5085/api/events/${id}/members`, { signal: controller.signal })
+        const token = await getAccessTokenSilently()
+        const response = await fetch(`http://localhost:5085/api/events/${id}/members`, {
+          signal: controller.signal,
+          headers: { Authorization: `Bearer ${token}` },
+        })
         if (!response.ok) throw new Error(`Failed to load members (${response.status})`)
         const data: unknown = await response.json()
         if (!Array.isArray(data) || !data.every(isPerson)) throw new Error('Invalid members data')
@@ -136,7 +141,7 @@ function EventDetailsView({ id }: { id: string }) {
 
     void loadMembers()
     return () => controller.abort()
-  }, [id, validId])
+  }, [id, validId, isOrganizer, getAccessTokenSilently])
 
   const handleToggleTodo = async (todoId: number) => {
     if (updatingTodos.has(todoId)) return
@@ -146,9 +151,10 @@ function EventDetailsView({ id }: { id: string }) {
       const todo = todos.status === 'loaded' ? todos.todos.find(t => t.id === todoId) : null
       if (!todo) throw new Error('Todo not found')
 
+      const token = await getAccessTokenSilently()
       const response = await fetch(`http://localhost:5085/api/todos/${todoId}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ isDone: !todo.done }),
       })
       if (!response.ok) throw new Error(`Failed to update todo (${response.status})`)
@@ -171,8 +177,10 @@ function EventDetailsView({ id }: { id: string }) {
     setIsDeleting(true)
 
     try {
+      const token = await getAccessTokenSilently()
       const response = await fetch(`http://localhost:5085/api/events/${id}`, {
         method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
       })
       if (!response.ok) throw new Error(`Failed to delete event (${response.status})`)
       navigate('/events')
@@ -186,7 +194,6 @@ function EventDetailsView({ id }: { id: string }) {
   const event = current?.status === 'loaded' ? current.event : null
   const when = event ? formatEventDate(event.date, event.time) : ''
   const price = event ? formatEventPrice(event.price) : ''
-  const isOrganizer = organizer.status === 'loaded' && isAuthenticated && user?.sub === organizer.userId
   const eventTodos = todos.status === 'loaded' ? todos.todos : []
 
   return (

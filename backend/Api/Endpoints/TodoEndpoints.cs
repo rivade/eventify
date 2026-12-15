@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Api.Contracts;
 using Core.Models;
 using Core.Services;
@@ -19,8 +20,10 @@ public static class TodoEndpoints
           .Produces<TodoResponse[]>().Produces(StatusCodes.Status404NotFound);
 
         app.MapPost("/api/events/{eventId:int}/todos", async Task<IResult> (
-            int eventId, CreateTodoRequest request, IEventService events, ITodoService todos, CancellationToken ct) =>
+            int eventId, CreateTodoRequest request, ClaimsPrincipal user, IOrganizerService organizers,
+            IEventService events, ITodoService todos, CancellationToken ct) =>
         {
+            if (!await user.IsOrganizerOfAsync(eventId, organizers, ct)) return TypedResults.Forbid();
             if (!ApiMapping.IsValidTodo(request.Title, request.Description))
                 return ApiMapping.Invalid("Title and description are required.");
             if (await events.GetEventAsync(eventId, ct) is null) return TypedResults.NotFound();
@@ -41,18 +44,13 @@ public static class TodoEndpoints
                 return TypedResults.NotFound();
             }
         }).WithTags("Todos").WithSummary("Create a todo for an event")
+          .RequireAuthorization()
           .Produces<TodoResponse>(StatusCodes.Status201Created).ProducesProblem(StatusCodes.Status400BadRequest)
-          .Produces(StatusCodes.Status404NotFound);
-
-        app.MapGet("/api/todos/{id:int}", async Task<IResult> (int id, ITodoService service, CancellationToken ct) =>
-        {
-            var todo = await service.GetAsync(id, ct);
-            return todo is null ? TypedResults.NotFound() : TypedResults.Ok(todo.ToResponse());
-        }).WithTags("Todos").WithSummary("Get a todo by ID")
-          .Produces<TodoResponse>().Produces(StatusCodes.Status404NotFound);
+          .Produces(StatusCodes.Status404NotFound).Produces(StatusCodes.Status403Forbidden);
 
         app.MapPatch("/api/todos/{id:int}", async Task<IResult> (
-            int id, UpdateTodoRequest request, ITodoService service, CancellationToken ct) =>
+            int id, UpdateTodoRequest request, ClaimsPrincipal user, IOrganizerService organizers,
+            ITodoService service, CancellationToken ct) =>
         {
             if ((request.Title is not null && string.IsNullOrWhiteSpace(request.Title)) ||
                 (request.Description is not null && string.IsNullOrWhiteSpace(request.Description)))
@@ -60,17 +58,27 @@ public static class TodoEndpoints
 
             var todo = await service.GetAsync(id, ct);
             if (todo is null) return TypedResults.NotFound();
+            if (!await user.IsOrganizerOfAsync(todo.EventID, organizers, ct)) return TypedResults.Forbid();
             if (request.Title is not null) todo.Title = request.Title.Trim();
             if (request.Description is not null) todo.Description = request.Description.Trim();
             if (request.IsDone.HasValue) todo.IsDone = request.IsDone.Value;
             await service.SaveAsync(ct);
             return TypedResults.Ok(todo.ToResponse());
         }).WithTags("Todos").WithSummary("Update selected todo fields")
-          .Produces<TodoResponse>().ProducesProblem(StatusCodes.Status400BadRequest).Produces(StatusCodes.Status404NotFound);
+          .RequireAuthorization()
+          .Produces<TodoResponse>().ProducesProblem(StatusCodes.Status400BadRequest).Produces(StatusCodes.Status404NotFound)
+          .Produces(StatusCodes.Status403Forbidden);
 
-        app.MapDelete("/api/todos/{id:int}", async Task<IResult> (int id, ITodoService service, CancellationToken ct) =>
-            await service.DeleteAsync(id, ct) ? TypedResults.NoContent() : TypedResults.NotFound())
-            .WithTags("Todos").WithSummary("Delete a todo")
-            .Produces(StatusCodes.Status204NoContent).Produces(StatusCodes.Status404NotFound);
+        app.MapDelete("/api/todos/{id:int}", async Task<IResult> (
+            int id, ClaimsPrincipal user, IOrganizerService organizers, ITodoService service, CancellationToken ct) =>
+        {
+            var todo = await service.GetAsync(id, ct);
+            if (todo is null) return TypedResults.NotFound();
+            if (!await user.IsOrganizerOfAsync(todo.EventID, organizers, ct)) return TypedResults.Forbid();
+            return await service.DeleteAsync(id, ct) ? TypedResults.NoContent() : TypedResults.NotFound();
+        }).WithTags("Todos").WithSummary("Delete a todo")
+          .RequireAuthorization()
+          .Produces(StatusCodes.Status204NoContent).Produces(StatusCodes.Status404NotFound)
+          .Produces(StatusCodes.Status403Forbidden);
     }
 }

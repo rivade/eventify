@@ -1,22 +1,27 @@
 import type { EventDetails, TodoDraft } from './types'
 
-export async function createEvent(details: EventDetails, userId: string, todos: TodoDraft[]): Promise<number> {
+export async function createEvent(
+  details: EventDetails,
+  todos: TodoDraft[],
+  getToken: () => Promise<string | undefined>,
+): Promise<number> {
   const price = details.price === '' ? 0 : Number(details.price)
   if (!Number.isFinite(price)) {
     throw new Error('Ange ett giltigt pris.')
   }
 
+  const token = await getToken()
+  if (!token) throw new Error('Du måste vara inloggad för att skapa ett event.')
   let response: Response
   try {
     response = await fetch('http://localhost:5085/api/events/with-organizer', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({
         event: {
           ...details,
           price,
         },
-        userId,
         todos: todos.map((todo) => ({
           title: todo.title,
           description: todo.description,

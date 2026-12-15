@@ -2,6 +2,7 @@ using Core.Data;
 using Core.Repositories;
 using Core.Services;
 using Api.Endpoints;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
@@ -25,6 +26,19 @@ builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
 
+var auth0Domain = builder.Configuration["Auth0:Domain"]
+    ?? throw new InvalidOperationException("Auth0:Domain was not found.");
+var auth0Audience = builder.Configuration["Auth0:Audience"]
+    ?? throw new InvalidOperationException("Auth0:Audience was not found.");
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.Authority = $"https://{auth0Domain}/";
+        options.Audience = auth0Audience;
+        options.MapInboundClaims = false;
+    });
+builder.Services.AddAuthorization();
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("Frontend", policy =>
@@ -40,6 +54,8 @@ var app = builder.Build();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseCors("Frontend");
+app.UseAuthentication();
+app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())
 {
@@ -53,7 +69,6 @@ await using (var scope = app.Services.CreateAsyncScope())
     await database.Database.EnsureCreatedAsync();
 }
 
-app.MapGet("/", () => "Hello World!");
 app.MapEventEndpoints();
 app.MapPersonEndpoints();
 app.MapTodoEndpoints();

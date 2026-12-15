@@ -22,9 +22,9 @@ public sealed record PersonResponse(int Id, string Name, string Email);
 /// <summary>Values for creating an event's todo.</summary>
 public sealed record CreateTodoRequest(string? Title, string? Description, bool IsDone);
 
-/// <summary>Event details, the organizer's Auth0 user ID, and initial todos.</summary>
+/// <summary>Event details and initial todos. The organizer is the authenticated user.</summary>
 public sealed record CreateEventWithOrganizerRequest(
-    CreateEventRequest? Event, string? UserId, IReadOnlyList<CreateTodoRequest?>? Todos);
+    CreateEventRequest? Event, IReadOnlyList<CreateTodoRequest?>? Todos);
 
 /// <summary>Todo fields to update. Null or omitted fields are left unchanged.</summary>
 public sealed record UpdateTodoRequest(string? Title = null, string? Description = null, bool? IsDone = null);

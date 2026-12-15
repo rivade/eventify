@@ -10,8 +10,17 @@ export type LoadedEvent = {
   interested: Person[]
 }
 
-async function getJson(url: string, signal?: AbortSignal): Promise<unknown> {
-  const response = await fetch(url, { signal })
+export type GetToken = () => Promise<string | undefined>
+
+async function bearer(getToken: GetToken) {
+  const token = await getToken()
+  if (!token) throw new Error('Not authenticated')
+  return `Bearer ${token}`
+}
+
+async function getJson(url: string, signal?: AbortSignal, getToken?: GetToken): Promise<unknown> {
+  const headers: HeadersInit = getToken ? { Authorization: await bearer(getToken) } : {}
+  const response = await fetch(url, { signal, headers })
   if (response.status === 404) throw new NotFoundError()
   if (!response.ok) throw new Error(`Request failed (${response.status})`)
   return response.json()
@@ -34,12 +43,12 @@ function isTodoResponse(value: unknown): value is { id: number; title: string; d
     'isDone' in value && typeof value.isDone === 'boolean'
 }
 
-export async function loadEventForEdit(id: number, signal: AbortSignal): Promise<LoadedEvent> {
+export async function loadEventForEdit(id: number, signal: AbortSignal, getToken: GetToken): Promise<LoadedEvent> {
   const [event, todos, members, interested] = await Promise.all([
     getJson(`${API}/events/${id}`, signal),
     getJson(`${API}/events/${id}/todos`, signal),
-    getJson(`${API}/events/${id}/members`, signal),
-    getJson(`${API}/events/${id}/interested`, signal),
+    getJson(`${API}/events/${id}/members`, signal, getToken),
+    getJson(`${API}/events/${id}/interested`, signal, getToken),
   ])
   if (!isEventDetails(event)) throw new Error('Invalid event data')
   if (!Array.isArray(todos) || !todos.every(isTodoResponse)) throw new Error('Invalid todos data')
@@ -61,23 +70,26 @@ export async function loadEventForEdit(id: number, signal: AbortSignal): Promise
   }
 }
 
-async function send(url: string, method: string, body?: unknown) {
+async function sendWith(getToken: GetToken, url: string, method: string, body?: unknown) {
+  const headers: Record<string, string> = { Authorization: await bearer(getToken) }
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
   const response = await fetch(url, {
     method,
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    headers,
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   if (!response.ok) throw new Error(`Request failed (${response.status})`)
 }
 
-export async function moveAttendee(eventId: number, personId: number, toMembers: boolean) {
+export async function moveAttendee(eventId: number, personId: number, toMembers: boolean, getToken: GetToken) {
+  const send = sendWith.bind(null, getToken)
   const [to, from] = toMembers ? ['members', 'interested'] : ['interested', 'members']
   await send(`${API}/events/${eventId}/${to}/${personId}`, 'PUT')
   await send(`${API}/events/${eventId}/${from}/${personId}`, 'DELETE')
 }
 
-export async function deleteInterested(eventId: number, personId: number) {
-  await send(`${API}/events/${eventId}/interested/${personId}`, 'DELETE')
+export async function deleteInterested(eventId: number, personId: number, getToken: GetToken) {
+  await sendWith(getToken, `${API}/events/${eventId}/interested/${personId}`, 'DELETE')
 }
 
 export async function saveEventEdits(
@@ -85,7 +97,9 @@ export async function saveEventEdits(
   details: EventDetails,
   original: Todo[],
   todos: Todo[],
+  getToken: GetToken,
 ): Promise<void> {
+  const send = sendWith.bind(null, getToken)
   const price = details.price === '' ? 0 : Number(details.price)
   if (!Number.isFinite(price)) throw new Error('Ange ett giltigt pris.')
 

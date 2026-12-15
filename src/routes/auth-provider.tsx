@@ -9,7 +9,10 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     <Auth0Provider
       domain={import.meta.env.VITE_AUTH0_DOMAIN}
       clientId={import.meta.env.VITE_AUTH0_CLIENT_ID}
-      authorizationParams={{ redirect_uri: window.location.origin }}
+      authorizationParams={{
+        redirect_uri: window.location.origin,
+        audience: import.meta.env.VITE_AUTH0_AUDIENCE ?? 'https://api.eventify.com',
+      }}
       onRedirectCallback={(appState?: AppState) => navigate(appState?.returnTo || '/', { replace: true })}
     >
       {children}
