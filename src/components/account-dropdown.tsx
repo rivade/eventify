@@ -50,14 +50,7 @@ export default function AccountDropdown() {
           className="absolute right-0 top-full z-50 mt-3 min-w-44 rounded-md border border-line bg-card p-2 shadow-lg"
         >
           <Link
-            to="/account"
-            className="block rounded px-4 py-2 text-sm font-bold text-ink hover:bg-cream focus-visible:bg-cream"
-            onClick={() => setIsOpen(false)}
-          >
-            Konto
-          </Link>
-          <Link
-            to="/events"
+            to="/events/mine"
             className="block rounded px-4 py-2 text-sm font-bold text-ink hover:bg-cream focus-visible:bg-cream"
             onClick={() => setIsOpen(false)}
           >
