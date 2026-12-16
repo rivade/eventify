@@ -26,6 +26,15 @@ public sealed record CreateTodoRequest(string? Title, string? Description, bool 
 public sealed record CreateEventWithOrganizerRequest(
     CreateEventRequest? Event, IReadOnlyList<CreateTodoRequest?>? Todos);
 
+/// <summary>One earlier message in a chat. Role is "user" or "assistant".</summary>
+public sealed record ChatTurn(string? Role, string? Content);
+
+/// <summary>A chat message plus recent history.</summary>
+public sealed record ChatRequest(string? Message, IReadOnlyList<ChatTurn?>? History = null);
+
+/// <summary>The assistant's reply and the ids of events it recommended.</summary>
+public sealed record ChatResponse(string Reply, IReadOnlyList<int> EventIds);
+
 /// <summary>Todo fields to update. Null or omitted fields are left unchanged.</summary>
 public sealed record UpdateTodoRequest(string? Title = null, string? Description = null, bool? IsDone = null);
 
