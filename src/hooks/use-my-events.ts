@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useAuth0 } from '@auth0/auth0-react'
 import { isEventDetails, type EventDetails } from '../lib/event-data'
 
 type MyEventsState =
@@ -7,6 +8,7 @@ type MyEventsState =
   | { status: 'loaded'; events: EventDetails[] }
 
 export default function useMyEvents(userId: string | undefined): MyEventsState {
+  const { getAccessTokenSilently } = useAuth0()
   const [state, setState] = useState<{ userId: string; result: MyEventsState } | null>(null)
 
   useEffect(() => {
@@ -16,9 +18,10 @@ export default function useMyEvents(userId: string | undefined): MyEventsState {
 
     async function load(userId: string) {
       try {
+        const token = await getAccessTokenSilently()
         const idsResponse = await fetch(
           `http://localhost:5085/api/organizers?userId=${encodeURIComponent(userId)}`,
-          { signal },
+          { signal, headers: { Authorization: `Bearer ${token}` } },
         )
         if (!idsResponse.ok) throw new Error(`Failed to load organizer events (${idsResponse.status})`)
         const ids: unknown = await idsResponse.json()
@@ -44,7 +47,7 @@ export default function useMyEvents(userId: string | undefined): MyEventsState {
 
     void load(userId)
     return () => controller.abort()
-  }, [userId])
+  }, [userId, getAccessTokenSilently])
 
   return state && state.userId === userId ? state.result : { status: 'loading' }
 }

@@ -9,17 +9,6 @@ public static class PersonEndpoints
     {
         var group = app.MapGroup("/api/people").WithTags("People");
 
-        group.MapGet("/", async (IPersonService service, CancellationToken ct) =>
-            TypedResults.Ok((await service.GetPeopleAsync(ct)).Select(item => item.ToResponse()).ToArray()))
-            .WithSummary("List people");
-
-        group.MapGet("/{id:int}", async Task<IResult> (int id, IPersonService service, CancellationToken ct) =>
-        {
-            var person = await service.GetPersonAsync(id, ct);
-            return person is null ? TypedResults.NotFound() : TypedResults.Ok(person.ToResponse());
-        }).WithSummary("Get a person by ID")
-          .Produces<PersonResponse>().Produces(StatusCodes.Status404NotFound);
-
         group.MapPost("/", async Task<IResult> (CreatePersonRequest request, IPersonService service, CancellationToken ct) =>
         {
             if (string.IsNullOrWhiteSpace(request.Name) || string.IsNullOrWhiteSpace(request.Email) ||

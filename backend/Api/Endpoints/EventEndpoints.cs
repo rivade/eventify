@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Api.Contracts;
 using Core.Models;
 using Core.Services;
@@ -21,24 +22,14 @@ public static class EventEndpoints
         }).WithSummary("Get an event by ID")
           .Produces<EventResponse>().Produces(StatusCodes.Status404NotFound);
 
-        group.MapPost("/", async Task<IResult> (CreateEventRequest request, IEventService service, CancellationToken ct) =>
-        {
-            var error = ValidateEvent(request);
-            if (error is not null) return ApiMapping.Invalid(error);
-
-            var item = await service.CreateEventAsync(ToEvent(request), ct);
-            return TypedResults.Created($"/api/events/{item.Id}", item.ToResponse());
-        }).WithSummary("Create an event")
-          .Produces<EventResponse>(StatusCodes.Status201Created).ProducesProblem(StatusCodes.Status400BadRequest);
-
         group.MapPost("/with-organizer", async Task<IResult> (
-            CreateEventWithOrganizerRequest request, IEventService service, CancellationToken ct) =>
+            CreateEventWithOrganizerRequest request, ClaimsPrincipal user, IEventService service, CancellationToken ct) =>
         {
             if (request.Event is null) return ApiMapping.Invalid("Event details are required.");
             var error = ValidateEvent(request.Event);
             if (error is not null) return ApiMapping.Invalid(error);
-            var userId = request.UserId;
-            if (!ApiMapping.IsValidUserId(userId)) return ApiMapping.Invalid("A userId is required.");
+            var userId = user.GetUserId();
+            if (!ApiMapping.IsValidUserId(userId)) return TypedResults.Unauthorized();
             if (request.Todos is null) return ApiMapping.Invalid("A todos list is required.");
 
             var todos = new List<Todo>();
@@ -57,12 +48,16 @@ public static class EventEndpoints
             var item = await service.CreateWithOrganizerAndTodosAsync(ToEvent(request.Event), userId, todos, ct);
             return TypedResults.Created($"/api/events/{item.Id}", item.ToResponse());
         }).WithSummary("Create an event with its organizer and todos")
-          .WithDescription("Creates the event, organizer link and todos in one database transaction.")
+          .WithDescription("Creates the event, organizer link and todos in one database transaction. The organizer is the authenticated user.")
+          .RequireAuthorization()
           .Produces<EventResponse>(StatusCodes.Status201Created).ProducesProblem(StatusCodes.Status400BadRequest);
 
         group.MapPatch("/{id:int}", async Task<IResult> (
-            int id, UpdateEventRequest request, IEventService service, CancellationToken ct) =>
+            int id, UpdateEventRequest request, ClaimsPrincipal user, IOrganizerService organizers,
+            IEventService service, CancellationToken ct) =>
         {
+            if (!await user.IsOrganizerOfAsync(id, organizers, ct)) return TypedResults.Forbid();
+
             if ((request.Title is not null && string.IsNullOrWhiteSpace(request.Title)) ||
                 (request.Description is not null && string.IsNullOrWhiteSpace(request.Description)))
                 return ApiMapping.Invalid("Title and description cannot be empty.");
@@ -81,12 +76,19 @@ public static class EventEndpoints
             await service.SaveAsync(ct);
             return TypedResults.Ok(item.ToResponse());
         }).WithSummary("Update selected event fields")
-          .Produces<EventResponse>().ProducesProblem(StatusCodes.Status400BadRequest).Produces(StatusCodes.Status404NotFound);
+          .RequireAuthorization()
+          .Produces<EventResponse>().ProducesProblem(StatusCodes.Status400BadRequest).Produces(StatusCodes.Status404NotFound)
+          .Produces(StatusCodes.Status403Forbidden);
 
-        group.MapDelete("/{id:int}", async Task<IResult> (int id, IEventService service, CancellationToken ct) =>
-            await service.DeleteEventAsync(id, ct) ? TypedResults.NoContent() : TypedResults.NotFound())
-            .WithSummary("Delete an event and its todos and attendee links")
-            .Produces(StatusCodes.Status204NoContent).Produces(StatusCodes.Status404NotFound);
+        group.MapDelete("/{id:int}", async Task<IResult> (
+            int id, ClaimsPrincipal user, IOrganizerService organizers, IEventService service, CancellationToken ct) =>
+        {
+            if (!await user.IsOrganizerOfAsync(id, organizers, ct)) return TypedResults.Forbid();
+            return await service.DeleteEventAsync(id, ct) ? TypedResults.NoContent() : TypedResults.NotFound();
+        }).WithSummary("Delete an event and its todos and attendee links")
+          .RequireAuthorization()
+          .Produces(StatusCodes.Status204NoContent).Produces(StatusCodes.Status404NotFound)
+          .Produces(StatusCodes.Status403Forbidden);
     }
 
     private static bool IsValidPrice(decimal? price) =>

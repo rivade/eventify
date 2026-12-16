@@ -16,7 +16,7 @@ const emptyDetails: EventDetails = {
 }
 
 export default function EventForm() {
-  const { isAuthenticated, isLoading, user } = useAuth0()
+  const { isAuthenticated, isLoading, user, getAccessTokenSilently } = useAuth0()
   const [details, setDetails] = useState<EventDetails>(emptyDetails)
   const [todos, setTodos] = useState<Todo[]>([])
   const [draftTodo, setDraftTodo] = useState<TodoDraft>({ title: '', description: '', done: false })
@@ -48,7 +48,7 @@ export default function EventForm() {
     submitting.current = true
     setIsSubmitting(true)
     try {
-      const eventId = await createEvent(details, user.sub, allTodos)
+      const eventId = await createEvent(details, allTodos, () => getAccessTokenSilently())
       setCreatedEventId(eventId)
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : 'Kunde inte skapa eventet.')

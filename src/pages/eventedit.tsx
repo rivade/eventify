@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { useAuth0 } from '@auth0/auth0-react'
 import EventDetailsFields from '../components/event-form/event-details-fields'
 import FormActions from '../components/event-form/form-actions'
 import MembersPanel from '../components/event-form/members/members-panel'
@@ -16,7 +17,8 @@ export default function EventEdit() {
   const eventId = Number(id)
   const validId = /^[1-9]\d*$/.test(id) && Number.isSafeInteger(eventId) && eventId <= 2147483647
   const navigate = useNavigate()
-
+  const { getAccessTokenSilently } = useAuth0()
+  const getToken = () => getAccessTokenSilently()
   const [state, setState] = useState<LoadState>(validId ? 'loading' : 'not-found')
   const [details, setDetails] = useState<EventDetails | null>(null)
   const [original, setOriginal] = useState<Todo[]>([])
@@ -33,7 +35,7 @@ export default function EventEdit() {
     if (!validId) return
     const controller = new AbortController()
 
-    loadEventForEdit(eventId, controller.signal)
+    loadEventForEdit(eventId, controller.signal, () => getAccessTokenSilently())
       .then((data) => {
         setDetails(data.details)
         setOriginal(data.todos)
@@ -49,14 +51,14 @@ export default function EventEdit() {
       })
 
     return () => controller.abort()
-  }, [eventId, validId])
+  }, [eventId, validId, getAccessTokenSilently])
 
   const moveAttendeeTo = async (person: Person, toMembers: boolean) => {
     if (moving.current.has(person.id)) return
     moving.current.add(person.id)
     setError(null)
     try {
-      await moveAttendee(eventId, person.id, toMembers)
+      await moveAttendee(eventId, person.id, toMembers, getToken)
       const without = (list: Person[]) => list.filter((p) => p.id !== person.id)
       setMembers((list) => (toMembers ? [...without(list), person] : without(list)))
       setInterested((list) => (toMembers ? without(list) : [...without(list), person]))
@@ -74,7 +76,7 @@ export default function EventEdit() {
     moving.current.add(person.id)
     setError(null)
     try {
-      await deleteInterested(eventId, person.id)
+      await deleteInterested(eventId, person.id, getToken)
       setInterested((list) => list.filter((p) => p.id !== person.id))
     } catch (err) {
       console.error('Could not delete interested person:', err)
@@ -103,7 +105,7 @@ export default function EventEdit() {
     submitting.current = true
     setIsSubmitting(true)
     try {
-      await saveEventEdits(eventId, details, original, allTodos)
+      await saveEventEdits(eventId, details, original, allTodos, getToken)
       navigate(`/events/view/${eventId}`)
     } catch (err) {
       console.error('Could not save event:', err)

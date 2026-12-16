@@ -1,4 +1,5 @@
 import Footer from './components/layout/footer'
+import ChatWidget from './components/chat/chat-widget'
 import Header from './components/layout/header'
 import Router from './routes/router'
 
@@ -11,6 +12,7 @@ function App() {
         <Router />
       </main>
       <Footer />
+      <ChatWidget />
     </div>
   )
 }
