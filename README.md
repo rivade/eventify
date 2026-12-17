@@ -1,4 +1,40 @@
-# React + TypeScript + Vite
+# Eventify
+
+## Run with Docker
+
+Install Docker Desktop and start its Linux container engine. Create a `.env` file
+in the project root with your Auth0 application settings:
+
+```env
+VITE_AUTH0_DOMAIN=your-domain.auth0.com
+VITE_AUTH0_CLIENT_ID=your-client-id
+VITE_AUTH0_AUDIENCE=https://api.eventify.com
+```
+
+In Auth0, allow `http://localhost:5173` as a callback URL, logout URL and web
+origin. From the project root, run:
+
+```powershell
+docker compose up --build -d
+docker compose exec ollama ollama pull qwen2.5:1.5b
+```
+
+Open `http://localhost:5173`. The model download is needed once for the chat;
+the rest of the app works while it is unavailable. Model loading and responses
+can take time on a CPU. Docker uses a separate Ollama model volume, not models
+installed on the host.
+
+The SQLite database is stored in the `eventify-data` Docker volume and survives
+`docker compose down` and rebuilds. It starts empty and does not replace or
+automatically import the existing local database. To stop the containers, run
+`docker compose down` (do not add `-v` if you want to keep the data and model).
+If you change a `VITE_AUTH0_*` value, rebuild the frontend with
+`docker compose up --build -d`.
+
+The supplied setup is for local use: the frontend and API are exposed only on
+localhost, use HTTP, and retain the app's local CORS and API URL settings.
+
+## React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 

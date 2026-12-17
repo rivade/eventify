@@ -1,0 +1,35 @@
+services:
+  frontend:
+    build:
+      context: .
+      args:
+        VITE_AUTH0_DOMAIN: ${VITE_AUTH0_DOMAIN:?Set VITE_AUTH0_DOMAIN in .env}
+        VITE_AUTH0_CLIENT_ID: ${VITE_AUTH0_CLIENT_ID:?Set VITE_AUTH0_CLIENT_ID in .env}
+        VITE_AUTH0_AUDIENCE: ${VITE_AUTH0_AUDIENCE:-https://api.eventify.com}
+    ports:
+      - "127.0.0.1:5173:80"
+    depends_on:
+      - api
+
+  api:
+    build:
+      context: ./backend
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: Data Source=/data/eventify.db
+      Ollama__BaseUrl: http://ollama:11434/
+    ports:
+      - "127.0.0.1:5085:8080"
+    volumes:
+      - eventify-data:/data
+    depends_on:
+      - ollama
+
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama-models:/root/.ollama
+
+volumes:
+  eventify-data:
+  ollama-models:
